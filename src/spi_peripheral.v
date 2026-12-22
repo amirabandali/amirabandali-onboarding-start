@@ -4,7 +4,6 @@ module spi_peripheral (
     input  wire       clk,      // clock
     input  wire       rst_n,     // reset_n - low to reset
     input  wire [7:0] ui_in,    // Dedicated inputs
-    wire _unused = &{ui_in[7:3], 1'b0}; //unused inputs
 
     // declaring output ports
     output reg [7:0] en_reg_out_7_0,
@@ -13,6 +12,8 @@ module spi_peripheral (
     output reg [7:0] en_reg_pwm_15_8,
     output reg [7:0] pwm_duty_cycle
 );
+
+wire _unused = &{ui_in[7:3], 1'b0}; //unused inputs
 
 // synchronized readings
 reg sclk_sync_1;
