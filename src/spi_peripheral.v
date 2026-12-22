@@ -4,6 +4,7 @@ module spi_peripheral (
     input  wire       clk,      // clock
     input  wire       rst_n,     // reset_n - low to reset
     input  wire [7:0] ui_in,    // Dedicated inputs
+    wire _unused = &{ui_in[7:3], 1'b0}; //unused inputs
 
     // declaring output ports
     output reg [7:0] en_reg_out_7_0,
@@ -66,7 +67,6 @@ end
 
 // edge detection
 wire sclk_edge_rising = (sclk_sync_2 && !sclk_previous);        // both values are 1
-wire sclk_edge_falling = (!sclk_sync_2 && sclk_previous);       // both values are 0
 
 // bit counting
 always @(posedge clk or negedge rst_n) begin
@@ -112,6 +112,9 @@ always @(posedge clk or negedge rst_n) begin
                             7'h02: en_reg_pwm_7_0 <= data;
                             7'h03: en_reg_pwm_15_8 <= data;
                             7'h04: pwm_duty_cycle <= data;
+                            default: begin
+                                // Invalid addresses: do nothing
+                            end
                         endcase
                     end
                 end
