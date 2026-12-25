@@ -152,10 +152,91 @@ async def test_spi(dut):
 @cocotb.test()
 async def test_pwm_freq(dut):
     # Write your test here
+    # Starting the clock
+    clock = Clock(dut.clk, 100, units="ns")
+    cocotb.start_soon(clock.start())
+
+    dut.ena.value = 1
+    dut.ui_in.value = ui_in_logicarray(1, 0, 0)
+
+    dut.rst_n.value = 0
+    await ClockCycles(dut.clk, 5)
+
+    dut.rst_n.value = 1
+    await ClockCycles(dut.clk, 5)
+
+    await send_spi_transaction(dut, 1, 0x00, 0x02)
+    await send_spi_transaction(dut, 1, 0x02, 0x02)
+    await send_spi_transaction(dut, 1, 0x04, 0x80)
+
+    while (int(dut.uo_out.value) & 0x02) != 0:
+        await ClockCycles(dut.clk, 1)
+
+    while (int(dut.uo_out.value) & 0x02) == 0:
+        await ClockCycles(dut.clk, 1)
+
+    t1 = cocotb.utils.get_sim_time(units="ns")
+
+    while (int(dut.uo_out.value) & 0x02) != 0:
+        await ClockCycles(dut.clk, 1)
+
+    while (int(dut.uo_out.value) & 0x02) == 0:
+        await ClockCycles(dut.clk, 1)
+
+    t2 = cocotb.utils.get_sim_time(units="ns")
+
+    period = t2 - t1
+    frequency = 1e9 / period
+
+    #expected frequency + tolerance accounted
+    assert 2970 <= frequency <= 3030
+
     dut._log.info("PWM Frequency test completed successfully")
 
 
 @cocotb.test()
 async def test_pwm_duty(dut):
     # Write your test here
+    # Starting the clock
+    clock = Clock(dut.clk, 100, units="ns")
+    cocotb.start_soon(clock.start())
+
+    dut.ena.value = 1
+    dut.ui_in.value = ui_in_logicarray(1, 0, 0)
+
+    dut.rst_n.value = 0
+    await ClockCycles(dut.clk, 5)
+
+    dut.rst_n.value = 1
+    await ClockCycles(dut.clk, 5)
+
+    await send_spi_transaction(dut, 1, 0x00, 0x02)
+    await send_spi_transaction(dut, 1, 0x02, 0x02)
+    await send_spi_transaction(dut, 1, 0x04, 0x80)
+
+    while (int(dut.uo_out.value) & 0x02) == 0:
+        await ClockCycles(dut.clk, 1)
+        #bit 1 is high now
+
+    t_rising = cocotb.utils.get_sim_time(units="ns")
+
+    while (int(dut.uo_out.value) & 0x02) != 0:
+        await ClockCycles(dut.clk, 1)
+        #bit 1 is low now
+
+    t_falling = cocotb.utils.get_sim_time(units="ns")
+
+    while (int(dut.uo_out.value) & 0x02) == 0:
+        await ClockCycles(dut.clk, 1)
+        #bit 1 is high again
+
+    t_rising2 = cocotb.utils.get_sim_time(units="ns")
+
+    # Calculate duty cycle
+    high_time = t_falling - t_rising
+    period = t_rising2 - t_rising
+    duty_cycle = (high_time / period) * 100
+
+    assert 49 <= duty_cycle <= 51
+
     dut._log.info("PWM Duty Cycle test completed successfully")
